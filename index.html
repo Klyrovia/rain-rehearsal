@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142d32">
+<title>Rain Rehearsal</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #132d32;
+    --panel: #203b3e;
+    --line: #486565;
+    --cream: #fff4d9;
+    --muted: #c5d6cd;
+    --lime: #e5efac;
+    --aqua: #b3ecdf;
+    --lilac: #e6d2fa;
+    font-family: system-ui, sans-serif;
+    background: #132d32;
+    color: var(--cream);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background:
+      radial-gradient(ellipse at 13% 2%, #375d55 0, transparent 48%),
+      radial-gradient(ellipse at 92% 90%, #2b4b48 0, transparent 40%),
+      var(--ink);
+  }
+  button { font: inherit; cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid #f9b973; outline-offset: 3px; }
+
+  main { max-width: 1170px; margin: auto; padding: clamp(16px, 4vw, 48px); }
+  .intro { display: flex; align-items: center; gap: clamp(12px, 2vw, 25px); margin-bottom: 23px; }
+  .emblem {
+    width: clamp(47px, 8vw, 78px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 22% 22% 38% 22%;
+    background: var(--aqua);
+    color: var(--ink);
+  }
+  .emblem .cloud { font-size: clamp(21px, 4vw, 37px); transform: translateY(-5px); }
+  .emblem .cloud::after {
+    content: '';
+    position: absolute;
+    width: .1em;
+    height: .29em;
+    top: .76em;
+    left: .43em;
+    background: currentColor;
+    transform: rotate(25deg);
+    box-shadow: .23em 0 currentColor, .46em 0 currentColor;
+  }
+  h1, h2 { font-family: Georgia, serif; font-weight: 500; margin: 0; }
+  h1 { font-size: clamp(34px, 7vw, 72px); line-height: .99; letter-spacing: -.06em; }
+  .intro p { margin: 7px 0 0; color: var(--muted); font-size: clamp(13px, 2vw, 16px); }
+
+  .levels {
+    display: flex;
+    align-items: center;
+    gap: clamp(4px, 1vw, 9px);
+    margin-bottom: 15px;
+  }
+  .levels > span { color: var(--muted); margin-right: 5px; font-size: 13px; }
+  .levels button {
+    color: var(--muted);
+    width: clamp(27px, 7vw, 36px);
+    height: 34px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 700;
+    background: #254246;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  .levels button:disabled { opacity: .55; }
+  .levels button.solved { border-color: var(--aqua); color: var(--aqua); }
+  .levels button[aria-current] { color: var(--ink); background: var(--lime); border-color: var(--lime); }
+
+  .game { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(275px, 1fr); gap: 15px; align-items: start; }
+  .roof, .controls {
+    min-width: 0;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    box-shadow: 0 16px 35px #071b1f52;
+  }
+  .roof {
+    background:
+      radial-gradient(circle at 86% 13%, #faf0be 0, #faf0be 4.4%, transparent 4.6%),
+      repeating-linear-gradient(150deg, transparent 0 33px, #d4ecdf3b 34px 36px, transparent 37px 67px),
+      linear-gradient(155deg, #b7d8c3 0%, #82b5ab 55%, #5c918d 100%);
+    padding: clamp(10px, 2.5vw, 25px);
+    color: var(--ink);
+  }
+  .roof-header { margin: 2px auto 13px; max-width: 580px; }
+  .roof-header h2 { font-size: clamp(24px, 4vw, 41px); line-height: 1.03; letter-spacing: -.045em; }
+  .roof-header p { font-size: 13px; margin: 5px 0 0; max-width: 40ch; font-weight: 620; }
+  .board {
+    width: 100%;
+    max-width: 580px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: clamp(2px, .65vw, 6px);
+    padding: clamp(4px, .9vw, 9px);
+    border-radius: 13px;
+    border: 1px solid #658985;
+    background: #3b696a;
+  }
+  .tile {
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: 0;
+    aspect-ratio: 1.05;
+    border-radius: clamp(3px, .8vw, 8px);
+    border: 1px solid #436968;
+    background: #eef1cd;
+    color: #21433e;
+    box-shadow: inset 0 -3px #79968277;
+    font-size: clamp(14px, 5.2vw, 29px);
+  }
+  .tile[data-kind="#"] {
+    background: repeating-linear-gradient(144deg,#497677 0 6px,#426e72 6px 8px);
+    border-color: #345f64;
+    box-shadow: none;
+    color: #d4ece6;
+  }
+  .tile[data-kind="X"] { background: #855e55; border-color: #62463f; color: #fff1ce; }
+  .tile[data-kind="~"] {
+    background: repeating-linear-gradient(168deg,#b9d8c9 0 5px,#a6ccc0 5px 7px);
+  }
+  .tile.flooded {
+    background: repeating-linear-gradient(168deg,#6ebbd4 0 5px,#95e0ed 5px 7px);
+    color: #183e56;
+  }
+  .tile[data-kind="B"], .tile[data-kind="C"] { background: #577471; color: white; }
+  .tile.raised { background: #c3e2a9; color: #204a3f; }
+  .tile[data-kind="K"], .tile[data-kind="L"] { background: #f7e5b1; }
+  .tile[data-kind="*"] { background: #e9d4a2; }
+  .tile.watered { background: #c6e4a6; }
+  .tile[data-kind="E"] { background: #e5ad94; }
+  .tile.reachable:hover { filter: brightness(1.1); }
+  .tile.reachable::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: inherit;
+    border: 1px solid currentColor;
+    opacity: .48;
+  }
+  .tile.danger::after { border: 2px dashed #1f6082; opacity: 1; }
+  .tile:focus-visible { z-index: 3; outline-offset: 0; }
+
+  .symbol { position: relative; display: block; line-height: 1; pointer-events: none; }
+  .bucket { width: .73em; height: .60em; border: .09em solid; border-top-width: .15em; border-radius: 0 0 36% 36%; }
+  .bucket::before {
+    content: ''; position: absolute; width: .39em; height: .26em; top: -.37em; left: .08em;
+    border: .07em solid; border-bottom: 0; border-radius: 55% 55% 0 0;
+  }
+  .bridge { width: .84em; height: .56em; border: .08em solid; background: repeating-linear-gradient(90deg, currentColor 0 .055em, transparent .055em .21em); }
+  .tile:not(.raised) .bridge { transform: rotate(-30deg); }
+  .tag { position: absolute; right: 7%; bottom: 4%; font-size: .39em; font-weight: 850; }
+  .plant {
+    width: .09em; height: .32em; background: currentColor; margin-top: .07em;
+    box-shadow: 0 .1em 0 currentColor;
+  }
+  .plant::before, .plant::after {
+    content: ''; position: absolute; width: .27em; height: .19em; top: -.03em; background: currentColor;
+  }
+  .plant::before { right: -.02em; border-radius: 0 80% 0 80%; transform: rotate(18deg); }
+  .plant::after { left: .06em; top: -.1em; border-radius: 80% 0 80% 0; transform: rotate(-18deg); }
+  .shelter {
+    width: .66em; height: .45em; border: .08em solid; border-radius: .03em;
+    box-shadow: inset .14em 0 #aa624e; margin-top: .16em;
+  }
+  .shelter::before {
+    content: ''; position: absolute; width: .49em; height: .49em; top: -.31em; left: .01em;
+    border-top: .08em solid; border-left: .08em solid; transform: rotate(45deg);
+  }
+  .chimney { width: .48em; height: .58em; border: .08em solid; background: repeating-linear-gradient(0deg, transparent 0 .12em, currentColor .13em .16em); }
+  .cloud, .person { position: relative; display: block; pointer-events: none; }
+  .cloud { width: 1.05em; height: .41em; background: currentColor; border-radius: 1em; }
+  .cloud::before {
+    content: ''; position: absolute; width: .52em; height: .52em; left: .18em; top: -.25em;
+    background: currentColor; border-radius: 50%; box-shadow: .28em .10em 0 -.058em currentColor;
+  }
+  .actor, .forecast {
+    position: absolute; z-index: 2; pointer-events: none; display: grid; place-items: center;
+  }
+  .actor { left: 5%; top: 5%; width: 51%; height: 46%; font-size: .71em; border-radius: 31%; }
+  .actor.cloud-a { background: #2d665e; color: #dcfff5; }
+  .actor.cloud-b { left: 44%; background: #655482; color: #f4e4ff; }
+  .actor.gardener { inset: auto 3% 4% auto; width: 49%; height: 49%; background: #8b4f36; color: #fff4cf; }
+  .person { width: .46em; height: .34em; border-radius: .28em .28em .07em .07em; background: currentColor; margin-top: .26em; }
+  .person::before {
+    content: ''; position: absolute; width: .24em; height: .24em; left: .11em; top: -.28em; background: currentColor; border-radius: 50%;
+  }
+  .person::after {
+    content: ''; position: absolute; width: .5em; height: .07em; left: -.02em; top: -.18em; background: currentColor; border-radius: .08em;
+  }
+  .forecast {
+    inset: 2px; border-radius: inherit; border: 2px dashed #1b5d8b;
+    z-index: 1; opacity: .95;
+  }
+  .forecast.second { inset: 5px; border-color: #834987; }
+  .tile[data-kind="#"] .forecast { border-color: #c3f3fa; }
+  .tile[data-kind="#"] .forecast.second { border-color: #f3d6ff; }
+
+  .legend {
+    max-width: 580px;
+    margin: 12px auto 0;
+    display: flex;
+    align-items: center;
+    gap: 5px 10px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    font-weight: 750;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend i { width: .8em; height: .8em; border-radius: 3px; border: 1px solid #385b5b; }
+  .legend .bed { background: #e9d4a2; }
+  .legend .home { background: #e5ad94; }
+  .legend .lift { background: #f7e5b1; }
+  .legend .low { background: #b9d8c9; }
+  .legend .next-rain { background: #b4d9cd; border: 1px dashed #1b5d8b; }
+
+  .controls { padding: clamp(13px, 2.7vw, 22px); background: var(--panel); }
+  .phase { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .phase span {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 33px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 9px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 750;
+  }
+  .phase .active { background: var(--aqua); border-color: var(--aqua); color: var(--ink); }
+  .controls h2 { font-size: clamp(23px, 3vw, 32px); line-height: 1.07; letter-spacing: -.045em; }
+  .instructions { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 7px 0 10px; min-height: 2.9em; }
+  .cloud-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0 11px; }
+  .cloud-pick button[aria-pressed="true"] { color: var(--ink); background: var(--aqua); border-color: var(--aqua); }
+  .cloud-pick button:nth-child(2)[aria-pressed="true"] { background: var(--lilac); border-color: var(--lilac); }
+  .track-label { display: flex; justify-content: space-between; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 750; }
+  .track {
+    display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+    gap: clamp(2px, .6vw, 4px); margin: 5px 0 10px;
+  }
+  .track-cell {
+    display: grid; place-items: center; aspect-ratio: 1.06;
+    min-width: 0; border: 1px solid var(--line); border-radius: 4px;
+    color: #a8c0b7; background: #183438; font-size: clamp(9px, 1.35vw, 17px); line-height: 1;
+  }
+  .track-cell.filled { background: #385c56; color: #e0fdf0; }
+  .track-cell.past { opacity: .65; }
+  .track-cell.marker-now { color: var(--ink); background: var(--aqua); border-color: var(--aqua); }
+  .second-track .track-cell.marker-now { background: var(--lilac); border-color: var(--lilac); }
+
+  .status {
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 4.35em;
+    background: #142f33;
+    color: var(--cream);
+    border-radius: 9px;
+    border: 1px solid #3f625f;
+    padding: 9px 10px;
+    margin: 12px 0;
+  }
+  .move-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-bottom: 7px; }
+  .button {
+    min-width: 0;
+    min-height: 39px;
+    border: 1px solid #587874;
+    border-radius: 8px;
+    background: #2a494a;
+    color: #f8f1db;
+    font-size: 12px;
+    font-weight: 740;
+    padding: 4px 6px;
+  }
+  .button:disabled { opacity: .49; }
+  .button:not(:disabled):hover { filter: brightness(1.18); }
+  .move-pad .arrow { font-size: 18px; }
+  .actions { display: flex; gap: 5px; flex-wrap: wrap; }
+  .actions .button { flex: 1 0 auto; }
+  .actions .primary { flex: 1.4 0 auto; background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  .keys { color: var(--muted); font-size: 11px; margin: 10px 0 0; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+
+  @media (max-width: 760px) {
+    main { max-width: 570px; }
+    .intro { margin-bottom: 16px; }
+    .game { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .roof-header { margin-bottom: 8px; }
+    .roof-header p { font-size: 12px; }
+    .legend { margin-top: 8px; }
+    .controls { border-radius: 15px; }
+    .phase { margin-bottom: 9px; }
+    .instructions, .status { min-height: 0; }
+    .track-cell { aspect-ratio: auto; min-height: 19px; }
+  }
+  @media (max-width: 360px) {
+    main { padding: 10px; }
+    .levels { gap: 4px; }
+    .levels > span { margin-right: 1px; }
+    .move-pad .button { min-height: 36px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <div class="emblem" aria-hidden="true"><span class="cloud"></span></div>
+    <div>
+      <h1>Rain Rehearsal</h1>
+      <p>Draw the weather. Then walk through it.</p>
+    </div>
+  </header>
+
+  <nav class="levels" aria-label="Levels" id="levels"><span>Rooftops</span></nav>
+
+  <div class="game">
+    <section class="roof" aria-labelledby="level-title">
+      <header class="roof-header">
+        <h2 id="level-title"></h2>
+        <p id="objective"></p>
+      </header>
+      <div class="board" id="board" role="group" tabindex="0" aria-label="Rooftop grid. Use the arrow keys to move."></div>
+      <div class="legend" aria-label="Map key">
+        <span><i class="bed"></i> Garden</span>
+        <span><i class="home"></i> Shelter</span>
+        <span id="bridge-key"><i class="lift"></i> Bucket lifts its bridge for 3 turns</span>
+        <span id="low-key"><i class="low"></i> Low tiles flood for 1 turn</span>
+        <span id="forecast-key" hidden><i class="next-rain"></i> Rain next turn</span>
+      </div>
+    </section>
+
+    <section class="controls" aria-labelledby="phase-title">
+      <div class="phase" aria-label="Game phases">
+        <span id="plan-phase">1. Draw the rain</span>
+        <span id="walk-phase">2. Walk the roof</span>
+      </div>
+      <h2 id="phase-title"></h2>
+      <p class="instructions" id="instructions"></p>
+      <div class="cloud-pick" id="cloud-pick" hidden>
+        <button type="button" class="button" id="cloud-a">Cloud A</button>
+        <button type="button" class="button" id="cloud-b">Cloud B</button>
+      </div>
+      <div id="tracks"></div>
+      <p class="status" id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="move-pad" aria-label="Movement controls" role="group">
+        <button type="button" class="button arrow" data-move="L" aria-label="Move left">←</button>
+        <button type="button" class="button arrow" data-move="U" aria-label="Move up">↑</button>
+        <button type="button" class="button arrow" data-move="D" aria-label="Move down">↓</button>
+        <button type="button" class="button arrow" data-move="R" aria-label="Move right">→</button>
+        <button type="button" class="button" data-move="W">Wait</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="button" id="undo">Undo step</button>
+        <button type="button" class="button" id="reset">Clear route</button>
+        <button type="button" class="button primary" id="walk">Start walk</button>
+        <button type="button" class="button primary" id="next" hidden>Next roof</button>
+      </div>
+      <p class="keys">Tap tiles or use arrow keys. Space waits. Z undoes.</p>
+    </section>
+  </div>
+</main>
+<script>
+  'use strict';
+
+  const columns = 7;
+  const rows = 5;
+  const storageKey = 'rain-rehearsal-progress-v1';
+  const moves = {
+    L: [0, -1], U: [-1, 0], D: [1, 0], R: [0, 1], W: [0, 0]
+  };
+  const moveMarks = { L: '←', U: '↑', D: '↓', R: '→', W: '•' };
+  const arrowKeys = { ArrowLeft: 'L', ArrowUp: 'U', ArrowDown: 'D', ArrowRight: 'R' };
+  const rooftops = [
+    {
+      name: 'First Drop',
+      hint: 'Water one garden, then find shelter.',
+      steps: 4,
+      clouds: [0],
+      map: [
+        '#######',
+        '#..*.E#',
+        '#....##',
+        '#G...##',
+        '#######'
+      ]
+    },
+    {
+      name: 'Bucket Lift',
+      hint: 'Rain in bucket A to raise bridge A. Cross before it drops.',
+      steps: 6,
+      clouds: [0],
+      map: [
+        '##K####',
+        '#G.B.E#',
+        '#..#*.#',
+        '#######',
+        '#######'
+      ]
+    },
+    {
+      name: 'Puddle Timing',
+      hint: 'Cross the striped tile on a turn when it stays dry.',
+      steps: 6,
+      clouds: [1],
+      map: [
+        '###K###',
+        '#G.B~E#',
+        '####*##',
+        '#######',
+        '#######'
+      ]
+    },
+    {
+      name: 'Around the Chimney',
+      hint: 'Water both gardens. The cloud has to go around the chimney.',
+      steps: 9,
+      clouds: [0],
+      map: [
+        '#X*K###',
+        '#G.B.E#',
+        '#..#~.#',
+        '###X*.#',
+        '#######'
+      ]
+    },
+    {
+      name: 'Two Drawbridges',
+      hint: 'Raise both bridges in time for the gardener to cross.',
+      steps: 8,
+      clouds: [0],
+      map: [
+        '##K#L##',
+        '#G.B.CE',
+        '##*#~.#',
+        '#######',
+        '#######'
+      ]
+    },
+    {
+      name: 'Between Showers',
+      hint: 'Use the low tile between bridges to wait for bucket B.',
+      steps: 11,
+      clouds: [21],
+      map: [
+        '####L##',
+        '#G.B~CE',
+        '##K##.#',
+        '##X##*#',
+        '#######'
+      ]
+    },
+    {
+      name: 'Cloud Partners',
+      hint: 'Give each cloud a route. They replay together, starting on turn one.',
+      steps: 5,
+      clouds: [0, 34],
+      map: [
+        '##K#X*#',
+        '#G.B~.E',
+        '##*#X##',
+        '###X###',
+        '#######'
+      ]
+    },
+    {
+      name: 'The Last Roof',
+      hint: 'Time two bridges and two clouds to reach the final shelter.',
+      steps: 6,
+      clouds: [0, 34],
+      map: [
+        '##KX*##',
+        '#G.B~CE',
+        '##~XL##',
+        '##*X~##',
+        '#######'
+      ]
+    }
+  ].map(roof => {
+    const tiles = [...roof.map.join('')];
+    return {
+      ...roof,
+      tiles,
+      start: tiles.indexOf('G'),
+      exit: tiles.indexOf('E'),
+      gardenCount: tiles.filter(tile => tile === '*').length
+    };
+  });
+
+  const byId = id => document.getElementById(id);
+  const board = byId('board');
+  const status = byId('status');
+  const reset = byId('reset');
+  const undo = byId('undo');
+  const walk = byId('walk');
+  const next = byId('next');
+  const movementButtons = [...document.querySelectorAll('[data-move]')];
+  const cloudButtons = [byId('cloud-a'), byId('cloud-b')];
+
+  let solved = readProgress();
+  let level = Math.min(solved, rooftops.length - 1);
+  let phase = 'plan';
+  let selectedCloud = 0;
+  let routes = [];
+  let history = [];
+  let message = '';
+
+  const roof = () => rooftops[level];
+  const current = () => history[history.length - 1];
+
+  function readProgress() {
+    try {
+      const count = Number(localStorage.getItem(storageKey));
+      return Number.isInteger(count) ? Math.max(0, Math.min(count, rooftops.length)) : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(storageKey, String(solved));
+    } catch {
+      // Play can continue when local storage is unavailable.
+    }
+  }
+
+  function destination(cell, direction) {
+    const [rowOffset, colOffset] = moves[direction];
+    const row = Math.floor(cell / columns) + rowOffset;
+    const col = cell % columns + colOffset;
+    if (row < 0 || row >= rows || col < 0 || col >= columns) return -1;
+    return row * columns + col;
+  }
+
+  function startingState() {
+    return {
+      turn: 0,
+      gardener: roof().start,
+      watered: new Set(),
+      bridges: { B: 0, C: 0 },
+      rain: []
+    };
+  }
+
+  function openLevel(index) {
+    level = index;
+    phase = 'plan';
+    selectedCloud = 0;
+    routes = roof().clouds.map(() => []);
+    history = [startingState()];
+    message = '';
+    render();
+  }
+
+  function head(index) {
+    return routes[index].at(-1)?.cell ?? roof().clouds[index];
+  }
+
+  function rainfall(turn) {
+    return routes.map(route => route[turn - 1]?.cell);
+  }
+
+  function complete(state) {
+    return state.gardener === roof().exit && state.watered.size === roof().gardenCount;
+  }
+
+  function forecastNext(state) {
+    const turn = state.turn + 1;
+    const rain = rainfall(turn).filter(cell => cell !== undefined);
+    const bridges = { ...state.bridges };
+    const watered = new Set(state.watered);
+    for (const cell of rain) {
+      const tile = roof().tiles[cell];
+      if (tile === '*') watered.add(cell);
+      if (tile === 'K') bridges.B = turn + 2;
+      if (tile === 'L') bridges.C = turn + 2;
+    }
+    return { turn, rain, watered, bridges };
+  }
+
+  function isRaised(kind, weather) {
+    return weather.bridges[kind] > 0 && weather.bridges[kind] >= weather.turn;
+  }
+
+  function blockingReason(cell, weather) {
+    if (cell === -1) return 'That step is outside the roof.';
+    const tile = roof().tiles[cell];
+    if (tile === '#') return 'The gardener can’t cross open air.';
+    if (tile === 'X') return 'A chimney blocks that step.';
+    if (tile === '~' && weather.rain.includes(cell)) return 'This tile floods next turn. Try waiting somewhere dry.';
+    if ((tile === 'B' || tile === 'C') && !isRaised(tile, weather)) {
+      return 'That bridge is down next turn. Wait for rain in its bucket.';
+    }
+    return '';
+  }
+
+  function planStep(direction) {
+    const route = routes[selectedCloud];
+    if (route.length === roof().steps) {
+      message = 'This route is full. Undo a step or start the walk.';
+      render();
+      return;
+    }
+    const cell = destination(head(selectedCloud), direction);
+    if (cell === -1 || roof().tiles[cell] === 'X') {
+      message = cell === -1 ? 'Keep the cloud inside the map.' : 'Clouds must fly around chimneys.';
+    } else {
+      route.push({ direction, cell });
+      message = '';
+    }
+    render();
+  }
+
+  function walkStep(direction) {
+    const state = current();
+    if (complete(state)) return;
+    const weather = forecastNext(state);
+    const cell = destination(state.gardener, direction);
+    const problem = blockingReason(cell, weather);
+    if (problem) {
+      message = problem;
+      render();
+      return;
+    }
+    const updated = { ...weather, gardener: cell };
+    history.push(updated);
+    message = '';
+    if (complete(updated) && level + 1 > solved) {
+      solved = level + 1;
+      saveProgress();
+    }
+    render();
+    if (complete(updated)) next.focus({ preventScroll: true });
+  }
+
+  function act(direction) {
+    if (phase === 'plan') planStep(direction);
+    else walkStep(direction);
+  }
+
+  function clickTile(cell) {
+    const position = phase === 'plan' ? head(selectedCloud) : current().gardener;
+    const direction = Object.keys(moves).find(key => destination(position, key) === cell);
+    if (direction) {
+      act(direction);
+    } else if (phase !== 'walk' || !complete(current())) {
+      message = 'Choose a tile next to your position, or tap your own tile to wait.';
+      render();
+    }
+    if (phase !== 'walk' || !complete(current())) board.focus({ preventScroll: true });
+  }
+
+  function rewind() {
+    if (phase === 'plan') {
+      if (!routes[selectedCloud].length) return;
+      routes[selectedCloud].pop();
+    } else {
+      if (history.length === 1) return;
+      history.pop();
+    }
+    message = '';
+    render();
+  }
+
+  const levelButtons = rooftops.map((item, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = index + 1;
+    button.addEventListener('click', () => { openLevel(index); board.focus({ preventScroll: true }); });
+    byId('levels').append(button);
+    return button;
+  });
+
+  const tileButtons = Array.from({ length: columns * rows }, (_, cell) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.className = 'tile';
+    button.addEventListener('click', () => clickTile(cell));
+    board.append(button);
+    return button;
+  });
+
+  function addSymbol(parent, className, label) {
+    const element = document.createElement('span');
+    element.className = className;
+    element.setAttribute('aria-hidden', 'true');
+    if (label) element.textContent = label;
+    parent.append(element);
+    return element;
+  }
+
+  function addActor(button, className, symbol) {
+    const actor = addSymbol(button, 'actor ' + className);
+    addSymbol(actor, symbol);
+  }
+
+  function renderBoard(planning, state, finished) {
+    const rainNext = planning || finished ? [] : rainfall(state.turn + 1);
+    const nextWeather = forecastNext(state);
+    const positions = roof().clouds.map((start, index) => {
+      if (planning) return head(index);
+      if (state.turn === 0) return start;
+      return routes[index][state.turn - 1]?.cell;
+    });
+    const symbols = { '*': 'plant', E: 'shelter', X: 'chimney', K: 'bucket', L: 'bucket', B: 'bridge', C: 'bridge' };
+    for (const [cell, button] of tileButtons.entries()) {
+      const tile = roof().tiles[cell];
+      const watered = state.watered.has(cell);
+      const flooded = state.rain.includes(cell) && tile === '~';
+      const raised = isRaised(tile, state);
+      const danger = tile === '~' && rainNext.includes(cell);
+      const position = planning ? positions[selectedCloud] : state.gardener;
+      const reachable = !finished && Object.keys(moves).some(direction => (
+        direction !== 'W' && destination(position, direction) === cell &&
+        (planning ? tile !== 'X' : !blockingReason(cell, nextWeather))
+      ));
+
+      button.dataset.kind = tile;
+      button.className = 'tile';
+      button.classList.toggle('watered', watered);
+      button.classList.toggle('flooded', flooded);
+      button.classList.toggle('raised', raised);
+      button.classList.toggle('danger', danger);
+      button.classList.toggle('reachable', reachable);
+      button.replaceChildren();
+
+      const label = {
+        '#': 'Open air',
+        '.': 'Roof tile',
+        G: 'Gardener start',
+        X: 'Chimney',
+        '~': flooded ? 'Flooded tile' : 'Low tile',
+        '*': watered ? 'Watered garden' : 'Dry garden',
+        E: 'Shelter',
+        K: 'Bucket A',
+        L: 'Bucket B',
+        B: 'Bridge A ' + (raised ? 'up' : 'down'),
+        C: 'Bridge B ' + (raised ? 'up' : 'down')
+      }[tile];
+      const tags = [label];
+      if (symbols[tile]) addSymbol(button, 'symbol ' + symbols[tile]);
+      if ('KLBC'.includes(tile)) addSymbol(button, 'tag', 'KB'.includes(tile) ? 'A' : 'B');
+      if (rainNext[0] === cell) addSymbol(button, 'forecast');
+      if (rainNext[1] === cell) addSymbol(button, 'forecast second');
+      if (rainNext.includes(cell)) tags.push('rain next turn');
+      if (positions[0] === cell) { addActor(button, 'cloud-a', 'cloud'); tags.push('cloud A'); }
+      if (positions[1] === cell) { addActor(button, 'cloud-b', 'cloud'); tags.push('cloud B'); }
+      if (state.gardener === cell) { addActor(button, 'gardener', 'person'); tags.push('gardener'); }
+      tags.push('row ' + (Math.floor(cell / columns) + 1), 'column ' + (cell % columns + 1));
+      button.setAttribute('aria-label', tags.join(', '));
+    }
+    byId('bridge-key').hidden = !roof().tiles.includes('K');
+    byId('low-key').hidden = !roof().tiles.includes('~');
+    byId('forecast-key').hidden = planning || finished || rainNext.every(cell => cell === undefined);
+  }
+
+  function renderTracks(planning, state) {
+    const container = byId('tracks');
+    container.replaceChildren();
+    const displayedClouds = planning ? [selectedCloud] : routes.map((_, index) => index);
+    for (const index of displayedClouds) {
+      const route = routes[index];
+      const name = roof().clouds.length === 1 ? 'Cloud route' : 'Cloud ' + (index === 0 ? 'A' : 'B');
+      const row = document.createElement('div');
+      if (index === 1) row.className = 'second-track';
+      const label = document.createElement('div');
+      label.className = 'track-label';
+      const nameEl = document.createElement('span');
+      nameEl.textContent = name;
+      const counter = document.createElement('span');
+      counter.textContent = planning ? route.length + ' / ' + roof().steps + ' steps' : 'Turn ' + state.turn;
+      label.append(nameEl, counter);
+      const track = document.createElement('div');
+      track.className = 'track';
+      track.style.setProperty('--steps', roof().steps);
+      track.setAttribute('aria-hidden', 'true');
+      for (let step = 0; step < roof().steps; step += 1) {
+        const cell = document.createElement('span');
+        cell.className = 'track-cell';
+        if (route[step]) {
+          cell.classList.add('filled');
+          cell.textContent = moveMarks[route[step].direction];
+          cell.classList.toggle('past', !planning && step < state.turn);
+          cell.classList.toggle('marker-now', !planning && step === state.turn);
+        } else {
+          cell.textContent = '·';
+        }
+        track.append(cell);
+      }
+      row.append(label, track);
+      container.append(row);
+    }
+  }
+
+  function defaultMessage(planning, state, finished) {
+    if (finished) return level === rooftops.length - 1
+      ? 'All eight rooftops complete. Revisit any rooftop to try a new route.'
+      : 'Rooftop complete. Every garden is watered and the gardener is safe.';
+    if (planning) {
+      const gardens = new Set(routes.flat().filter(step => roof().tiles[step.cell] === '*').map(step => step.cell));
+      if (!routes[selectedCloud].length) return 'Tap a neighboring tile to move the cloud. Wait rains on its current tile.';
+      return 'Route waters ' + gardens.size + ' of ' + roof().gardenCount +
+        ' gardens. The cloud vanishes after its last step.';
+    }
+    const nextRain = rainfall(state.turn + 1).filter(cell => cell !== undefined);
+    const progress = state.watered.size + ' of ' + roof().gardenCount + ' gardens watered.';
+    if (state.watered.size === roof().gardenCount) return progress + ' Head to shelter.';
+    if (nextRain.length === 0) return progress + ' The clouds have cleared. Rewind or edit the rain to try again.';
+    if (state.gardener === roof().exit) return progress + ' Wait in shelter while the cloud finishes its route.';
+    return progress + ' Dashed tiles show where rain will land next.';
+  }
+
+  function render() {
+    const planning = phase === 'plan';
+    const state = current();
+    const finished = !planning && complete(state);
+    const routeAvailable = routes.every(route => route.length > 0);
+    byId('level-title').textContent = roof().name;
+    byId('objective').textContent = roof().hint;
+    byId('plan-phase').classList.toggle('active', planning);
+    byId('walk-phase').classList.toggle('active', !planning);
+    byId('plan-phase').setAttribute('aria-current', planning ? 'step' : 'false');
+    byId('walk-phase').setAttribute('aria-current', planning ? 'false' : 'step');
+    byId('phase-title').textContent = planning ? 'Set the cloud route' : finished ? 'Safe and watered' : 'Guide the gardener';
+    byId('instructions').textContent = planning
+      ? 'Clouds can fly over gaps. Each step drops rain on the tile where it lands.'
+      : 'Each move or wait advances the clouds one step. Rewind whenever you like.';
+    byId('cloud-pick').hidden = !planning || routes.length < 2;
+    cloudButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(selectedCloud === index)));
+    levelButtons.forEach((button, index) => {
+      button.disabled = index > solved;
+      if (index === level) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+      button.classList.toggle('solved', index < solved);
+      const completion = index < solved ? ', complete' : index > solved ? ', locked' : '';
+      button.setAttribute('aria-label', 'Rooftop ' + (index + 1) + ', ' + rooftops[index].name + completion);
+    });
+    movementButtons.forEach(button => { button.disabled = finished; });
+    undo.disabled = planning ? routes[selectedCloud].length === 0 : history.length === 1;
+    undo.textContent = planning ? 'Undo step' : 'Rewind';
+    reset.disabled = planning && routes[selectedCloud].length === 0;
+    reset.textContent = planning ? 'Clear route' : 'Edit rain';
+    walk.hidden = !planning;
+    walk.disabled = !routeAvailable;
+    next.hidden = !finished;
+    next.textContent = level === rooftops.length - 1 ? 'Replay first roof' : 'Next roof';
+    status.textContent = message || defaultMessage(planning, state, finished);
+    renderTracks(planning, state);
+    renderBoard(planning, state, finished);
+  }
+
+  for (const button of movementButtons) {
+    button.addEventListener('click', () => act(button.dataset.move));
+  }
+  cloudButtons.forEach((button, index) => {
+    button.addEventListener('click', () => { selectedCloud = index; message = ''; render(); });
+  });
+  undo.addEventListener('click', () => { rewind(); board.focus({ preventScroll: true }); });
+  reset.addEventListener('click', () => {
+    if (phase === 'plan') {
+      routes[selectedCloud] = [];
+    } else {
+      phase = 'plan';
+      history = [startingState()];
+    }
+    message = '';
+    render();
+    board.focus({ preventScroll: true });
+  });
+  walk.addEventListener('click', () => {
+    phase = 'walk';
+    history = [startingState()];
+    message = '';
+    render();
+    board.focus({ preventScroll: true });
+  });
+  next.addEventListener('click', () => {
+    openLevel((level + 1) % rooftops.length);
+    board.focus({ preventScroll: true });
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const direction = arrowKeys[event.key];
+    if (direction) {
+      event.preventDefault();
+      act(direction);
+    } else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
+      event.preventDefault();
+      act('W');
+    } else if (event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      rewind();
+    }
+  });
+
+  openLevel(level);
+</script>
+</body>
+</html>
